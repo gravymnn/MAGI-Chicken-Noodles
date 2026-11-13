@@ -150,11 +150,11 @@ These screenshots demonstrate the system's main functionalities and provide a vi
 - Add Schedule
 ![Add Schedule](screenshots/add-schedule.png)
 
-- View Schedules
-![View Schedules](screenshots/view-schedules.png)
+- Edit Schedules
+![Edit Schedules](screenshots/edit-schedule.png)
 
-- Edit and Delete Schedules
-![Edit and Delete Schedules](screenshots/edit-delete-schedule.png)
+- Delete Schedules
+![Delete Schedules](screenshots/delete-schedule.png)
 
 ---
 
