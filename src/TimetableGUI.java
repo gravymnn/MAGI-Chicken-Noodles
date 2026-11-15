@@ -49,12 +49,30 @@ public class TimetableGUI extends JFrame {
 
     private final JComboBox<String> typeBox =
             new JComboBox<>(new String[]{
-                    "Class", "Project", "To Do"
+                    "Class", "Meeting", "Project", "To Do"
             });
+
+    // Dynamic form rows and labels.
+    private JPanel fieldsPanel;
+    private JPanel titleRow;
+    private JPanel dateRow;
+    private JPanel startRow;
+    private JPanel endRow;
+    private JPanel roomRow;
+    private JPanel categoryRow;
+
+    private JLabel titleLabel;
+    private JLabel dateLabel;
+    private JLabel startLabel;
+    private JLabel endLabel;
+    private JLabel roomLabel;
 
     // ================= SCHEDULE LISTS =================
 
     private final DefaultListModel<Schedule> classModel =
+            new DefaultListModel<>();
+
+    private final DefaultListModel<Schedule> meetingModel =
             new DefaultListModel<>();
 
     private final DefaultListModel<Schedule> projectModel =
@@ -65,6 +83,9 @@ public class TimetableGUI extends JFrame {
 
     private final JList<Schedule> classList =
             new JList<>(classModel);
+
+    private final JList<Schedule> meetingList =
+            new JList<>(meetingModel);
 
     private final JList<Schedule> projectList =
             new JList<>(projectModel);
@@ -89,8 +110,8 @@ public class TimetableGUI extends JFrame {
         setTitle("Timetable and Schedule Management System");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        setSize(950, 620);
-        setMinimumSize(new Dimension(850, 550));
+        setSize(1000, 700);
+        setMinimumSize(new Dimension(900, 650));
         setLocationRelativeTo(null);
 
         ScheduleStorage.load(manager);
@@ -276,25 +297,38 @@ public class TimetableGUI extends JFrame {
 
         panel.add(heading, BorderLayout.NORTH);
 
-        JPanel fields = new JPanel(new GridBagLayout());
-        fields.setOpaque(false);
+        fieldsPanel = new JPanel(new GridBagLayout());
+        fieldsPanel.setOpaque(false);
 
         GridBagConstraints gbc = new GridBagConstraints();
-
         gbc.gridx = 0;
         gbc.gridy = 0;
+        gbc.gridwidth = 1;
+        gbc.weightx = 1;
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
-        gbc.insets = new Insets(6, 0, 6, 7);
+        gbc.insets = new Insets(6, 0, 6, 0);
 
-        addFormRow(fields, gbc, "☆ COURSE", titleField);
-        addFormRow(fields, gbc, "☆ DAY", dateField);
-        addFormRow(fields, gbc, "☆ START", startField);
-        addFormRow(fields, gbc, "☆ END", endField);
-        addFormRow(fields, gbc, "☆ ROOM", roomField);
-        addFormRow(fields, gbc, "CATEGORY", typeBox);
+        titleRow = createFormRow("TITLE", titleField);
+        dateRow = createFormRow("DATE", dateField);
+        startRow = createFormRow("START TIME", startField);
+        endRow = createFormRow("END TIME", endField);
+        roomRow = createFormRow("ROOM / LOCATION", roomField);
+        categoryRow = createFormRow("CATEGORY", typeBox);
 
-        panel.add(fields, BorderLayout.CENTER);
+        fieldsPanel.add(titleRow, gbc);
+        gbc.gridy++;
+        fieldsPanel.add(dateRow, gbc);
+        gbc.gridy++;
+        fieldsPanel.add(startRow, gbc);
+        gbc.gridy++;
+        fieldsPanel.add(endRow, gbc);
+        gbc.gridy++;
+        fieldsPanel.add(roomRow, gbc);
+        gbc.gridy++;
+        fieldsPanel.add(categoryRow, gbc);
+
+        panel.add(fieldsPanel, BorderLayout.CENTER);
 
         // BUTTONS
 
@@ -336,30 +370,51 @@ public class TimetableGUI extends JFrame {
         return panel;
     }
 
-    private void addFormRow(
-            JPanel panel,
-            GridBagConstraints gbc,
-            String labelText,
-            JComponent field
-    ) {
+    
+    private JPanel createFormRow(String labelText, JComponent field) {
 
-        JLabel label = new JLabel(labelText);
+        JPanel row = new JPanel(new GridBagLayout());
+        row.setOpaque(false);
 
+        JLabel label = new JLabel("☆ " + labelText);
         label.setFont(LABEL_FONT);
         label.setForeground(new Color(147, 197, 253));
 
+        if ("TITLE".equals(labelText)) titleLabel = label;
+        if ("DATE".equals(labelText)) dateLabel = label;
+        if ("START TIME".equals(labelText)) startLabel = label;
+        if ("END TIME".equals(labelText)) endLabel = label;
+        if ("ROOM / LOCATION".equals(labelText)) roomLabel = label;
+        if ("CATEGORY".equals(labelText)) label.setText("CATEGORY");
+
+        // Give every label exactly the same width.
+        Dimension labelSize = new Dimension(125, 29);
+        label.setPreferredSize(labelSize);
+        label.setMinimumSize(labelSize);
+        label.setMaximumSize(labelSize);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+
+        // LABEL COLUMN
         gbc.gridx = 0;
-        gbc.weightx = 0.34;
+        gbc.gridy = 0;
+        gbc.weightx = 0;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.insets = new Insets(0, 0, 0, 8);
+        row.add(label, gbc);
 
-        panel.add(label, gbc);
-
+        // INPUT COLUMN
         gbc.gridx = 1;
-        gbc.weightx = 0.66;
+        gbc.weightx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.CENTER;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        row.add(field, gbc);
 
-        panel.add(field, gbc);
-
-        gbc.gridy++;
+        return row;
     }
+
 
     // ================= FIELD STYLING =================
 
@@ -435,35 +490,81 @@ public class TimetableGUI extends JFrame {
 
     private void updateFormHints() {
 
+        if (fieldsPanel == null) {
+            return;
+        }
+
         String category = (String) typeBox.getSelectedItem();
 
-        if ("Project".equals(category)) {
+        // Reset row visibility before applying the selected category.
+        titleRow.setVisible(true);
+        dateRow.setVisible(false);
+        startRow.setVisible(false);
+        endRow.setVisible(false);
+        roomRow.setVisible(false);
 
-            titleField.setToolTipText("Project or requirement name");
-            dateField.setToolTipText("Project due date");
-            startField.setToolTipText("Optional start time");
-            endField.setToolTipText("Project due time");
-            roomField.setToolTipText("Optional details");
+        if ("Class".equals(category)) {
 
-        } else if ("To Do".equals(category)) {
+            titleLabel.setText("☆ COURSE");
+            dateLabel.setText("☆ DAY");
+            startLabel.setText("☆ START TIME");
+            endLabel.setText("☆ END TIME");
+            roomLabel.setText("☆ ROOM");
 
-            titleField.setToolTipText("Task name");
-            dateField.setToolTipText("Task date");
-            startField.setToolTipText("Optional time");
-            endField.setToolTipText("Optional end time");
-            roomField.setToolTipText("Optional details");
+            dateRow.setVisible(true);
+            startRow.setVisible(true);
+            endRow.setVisible(true);
+            roomRow.setVisible(true);
 
-        } else {
-
-            titleField.setToolTipText("Course name");
-            dateField.setToolTipText("Class date");
+            titleField.setToolTipText("Enter course name");
+            dateField.setToolTipText("Class date, e.g. 11/12");
             startField.setToolTipText("Class starting time");
             endField.setToolTipText("Class ending time");
             roomField.setToolTipText("Room or laboratory");
+
+        } else if ("Meeting".equals(category)) {
+
+            titleLabel.setText("☆ MEETING NAME");
+            dateLabel.setText("☆ DAY");
+            startLabel.setText("☆ START TIME");
+            endLabel.setText("☆ END TIME");
+            roomLabel.setText("☆ LOCATION");
+
+            dateRow.setVisible(true);
+            startRow.setVisible(true);
+            endRow.setVisible(true);
+            roomRow.setVisible(true);
+
+            titleField.setToolTipText("Enter meeting name");
+            dateField.setToolTipText("Meeting date, e.g. 11/12");
+            startField.setToolTipText("Meeting starting time");
+            endField.setToolTipText("Meeting ending time");
+            roomField.setToolTipText("Meeting location");
+
+        } else if ("Project".equals(category)) {
+
+            titleLabel.setText("☆ PROJECT NAME");
+            dateLabel.setText("☆ DUE DATE");
+            endLabel.setText("☆ DUE TIME");
+
+            dateRow.setVisible(true);
+            endRow.setVisible(true);
+
+            titleField.setToolTipText("Enter project or requirement name");
+            dateField.setToolTipText("Project due date");
+            endField.setToolTipText("Project due time, e.g. 11:59 PM");
+
+        } else if ("To Do".equals(category)) {
+
+            titleLabel.setText("☆ TASK / ACTIVITY");
+            titleField.setToolTipText("Enter task or activity name");
         }
+
+        fieldsPanel.revalidate();
+        fieldsPanel.repaint();
     }
 
-    // ================= SCHEDULE PANEL =================
+        // ================= SCHEDULE PANEL =================
 
     private JPanel createSchedulePanel() {
 
@@ -482,13 +583,19 @@ public class TimetableGUI extends JFrame {
                 "— CLASS   ◆", classList
         ));
 
-        panel.add(Box.createVerticalStrut(10));
+        panel.add(Box.createVerticalStrut(7));
+
+        panel.add(createCategoryPanel(
+                "— MEETINGS   ◆", meetingList
+        ));
+
+        panel.add(Box.createVerticalStrut(7));
 
         panel.add(createCategoryPanel(
                 "— PROJECT   ◆", projectList
         ));
 
-        panel.add(Box.createVerticalStrut(10));
+        panel.add(Box.createVerticalStrut(7));
 
         panel.add(createCategoryPanel(
                 "— TO DO   ◆", todoList
@@ -527,7 +634,7 @@ public class TimetableGUI extends JFrame {
         list.setForeground(TEXT);
         list.setFixedCellHeight(52);
         list.setCellRenderer(new ScheduleRenderer());
-        list.setVisibleRowCount(3);
+        list.setVisibleRowCount(2);
 
         JScrollPane scroll = new JScrollPane(list);
 
@@ -542,9 +649,9 @@ public class TimetableGUI extends JFrame {
 
         section.add(scroll, BorderLayout.CENTER);
 
-        section.setPreferredSize(new Dimension(400, 130));
+        section.setPreferredSize(new Dimension(400, 105));
         section.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 155)
+                new Dimension(Integer.MAX_VALUE, 115)
         );
 
         return section;
@@ -560,6 +667,15 @@ public class TimetableGUI extends JFrame {
                     && classList.getSelectedValue() != null) {
 
                 selectSchedule(classList.getSelectedValue());
+            }
+        });
+
+        meetingList.addListSelectionListener(e -> {
+
+            if (!e.getValueIsAdjusting()
+                    && meetingList.getSelectedValue() != null) {
+
+                selectSchedule(meetingList.getSelectedValue());
             }
         });
 
@@ -591,11 +707,7 @@ public class TimetableGUI extends JFrame {
         titleField.setText(schedule.getTitle());
         dateField.setText(schedule.getDate());
 
-        String category = "Meeting".equals(schedule.getType())
-                ? "Class"
-                : schedule.getType();
-
-        typeBox.setSelectedItem(category);
+        typeBox.setSelectedItem(schedule.getType());
 
         startField.setText("");
         endField.setText("");
@@ -626,6 +738,10 @@ public class TimetableGUI extends JFrame {
             classList.clearSelection();
         }
 
+        if (selected != meetingList.getSelectedValue()) {
+            meetingList.clearSelection();
+        }
+
         if (selected != projectList.getSelectedValue()) {
             projectList.clearSelection();
         }
@@ -641,52 +757,58 @@ public class TimetableGUI extends JFrame {
 
         String title = titleField.getText().trim();
         String date = dateField.getText().trim();
-
         String category = (String) typeBox.getSelectedItem();
 
         String start = startField.getText().trim();
         String end = endField.getText().trim();
         String room = roomField.getText().trim();
 
-        if (title.isEmpty() || date.isEmpty()) {
-
+        if (title.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Please enter both COURSE and DAY."
+                    "Please enter a title, name, or task."
             );
         }
-
-        validateDate(date);
 
         switch (category) {
 
             case "Class":
 
-                return new ClassSchedule(
-                        title,
-                        date,
-                        start,
-                        end,
-                        room
-                );
+                if (date.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Please enter the class day."
+                    );
+                }
+
+                validateDate(date);
+                return new ClassSchedule(title, date, start, end, room);
+
+            case "Meeting":
+
+                if (date.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Please enter the meeting date."
+                    );
+                }
+
+                validateDate(date);
+                return new MeetingSchedule(title, date, start, end, room);
 
             case "Project":
 
-                if (!end.isEmpty()) {
-                    TimeParser.parse(end);
+                if (date.isEmpty() || end.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Please enter both the project due date and due time."
+                    );
                 }
 
-                return new ProjectSchedule(
-                        title,
-                        date,
-                        end
-                );
+                validateDate(date);
+                TimeParser.parse(end);
+                return new ProjectSchedule(title, date, end);
 
             case "To Do":
 
-                return new TodoSchedule(
-                        title,
-                        date
-                );
+                // To Do items do not require a date or time.
+                return new TodoSchedule(title, "");
 
             default:
 
@@ -878,6 +1000,7 @@ public class TimetableGUI extends JFrame {
         roomField.setText("");
 
         classList.clearSelection();
+        meetingList.clearSelection();
         projectList.clearSelection();
         todoList.clearSelection();
 
@@ -895,6 +1018,7 @@ public class TimetableGUI extends JFrame {
     private void refreshScheduleLists() {
 
         classModel.clear();
+        meetingModel.clear();
         projectModel.clear();
         todoModel.clear();
 
@@ -903,18 +1027,18 @@ public class TimetableGUI extends JFrame {
             switch (schedule.getType()) {
 
                 case "Class":
-                case "Meeting":
-
                     classModel.addElement(schedule);
                     break;
 
-                case "Project":
+                case "Meeting":
+                    meetingModel.addElement(schedule);
+                    break;
 
+                case "Project":
                     projectModel.addElement(schedule);
                     break;
 
                 case "To Do":
-
                     todoModel.addElement(schedule);
                     break;
 
@@ -958,7 +1082,7 @@ public class TimetableGUI extends JFrame {
                 .replace("'", "&#39;");
     }
 
-    // ================= SCHEDULE RENDERER =================
+        // ================= SCHEDULE RENDERER =================
 
     private static class ScheduleRenderer extends JPanel
             implements ListCellRenderer<Schedule> {
