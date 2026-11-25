@@ -156,6 +156,8 @@ These screenshots demonstrate the system's main functionalities and provide a vi
 - Delete Schedules
 ![Delete Schedules](screenshots/delete-schedule.png)
 
+- Schedule Conflict
+![Schedule Conflict](screenshots/schedule-conflict.png)
 ---
 
 ## 12. Known Limitations
